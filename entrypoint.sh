@@ -41,7 +41,7 @@ echo "========================================"
 
 CW_FRONTEND_URL="https://${CW_FRONTEND_BASE_URL}" \
   OUTPUT_FILE=/app/src/data/frps-session-cookies.csv \
-  SESSION_COUNT="${SESSION_COUNT:-15}" \
+  SESSION_COUNT="${SESSION_COUNT:-25}" \
   npm run generate-cookies
 
 if [ $? -ne 0 ]; then
