@@ -19,8 +19,7 @@
  *   10. Accept agreement via GAS (GET /agreements/current → POST /agreements/:n/actions/accept)
  *   11. CRM record task (TASK_GROUP_CRM_RECORD / TASK_CRM_RECORD_CREATION → STATUS_CRM_RECORD_CREATED)
  *   12. Forward to FC (POST → actionCode=ACTION_FORWARD_TO_FC)
- *   13. FC review task (TASK_GROUP_FC_REVIEW / TASK_FC_REVIEW_OUTCOME → STATUS_FC_REVIEW_SUCCESSFUL)
- *   14. Approve FC review (POST → actionCode=ACTION_APPROVE_FC_REVIEW)
+ *   13. FC approve plan (POST → actionCode=ACTION_FC_APPROVE_PLAN)
  *   15. Browse agreements tab + case page
  *   16. Claim prep tasks (TASK_RECORD_ELIGIBLE_AREA → STATUS_RECORDED,
  *       TASK_NOTIFY_READY_TO_CLAIM → STATUS_NOTIFICATION_SENT)
@@ -95,7 +94,7 @@ export const options = {
       startVUs: 0,
       stages: __ENV.K6_QUICK_RUN
         ? [{ duration: '1m', target: 2 }, { duration: '3m', target: 2 }, { duration: '1m', target: 0 }]
-        : [{ duration: '5m', target: 5 }, { duration: '50m', target: 5 }, { duration: '5m', target: 0 }],
+        : [{ duration: '5m', target: 20 }, { duration: __ENV.K6_STEADY_DURATION || '110m', target: 20 }, { duration: '5m', target: 0 }],
     },
   },
   thresholds: {
@@ -241,7 +240,7 @@ function createOrGetTestAgreement(clientRef, applicant) {
       woodlandName: 'Test Woodland',
       centreGridReference: 'NG12345678',
       fcTeamCode: 'SOUTH_WEST',
-      landParcels: [{ parcelId: 'AA0001-0001', areaHa: 10.0 }],
+      landParcels: [{ parcelId: 'NT8701-9412', areaHa: 10.0 }],
       applicant: {
         business: {
           name: applicant.name,
@@ -386,7 +385,7 @@ function submitApplication(clientRef, applicant) {
       woodlandName: 'Test Woodland',
       centreGridReference: 'NG12345678',
       fcTeamCode: 'SOUTH_WEST',
-      landParcels: [{ parcelId: 'AA0001-0001', areaHa: 10.0 }],
+      landParcels: [{ parcelId: 'NT8701-9412', areaHa: 10.0 }],
       applicant: {
         business: {
           name: applicant.name,
@@ -815,53 +814,20 @@ export default function () {
   }));
   sleep(2);
 
-  // ── Phase 13: FC review task ──────────────────────────────────────────────────
-  // console.log(`[VU=${__VU}] Phase 13: Completing FC review task for case ${caseId}`);
-  const fcTaskGroup = 'TASK_GROUP_FC_REVIEW';
-  const fcTask = 'TASK_FC_REVIEW_OUTCOME';
-  const fcTaskUrl = `${CW_FRONTEND_URL}/cases/${caseId}/tasks/${fcTaskGroup}/${fcTask}`;
-
-  logStep('GetFcReviewTask', http.get(fcTaskUrl, {
-    headers: cwBrowserHeaders(),
-    tags: { name: 'GetFcReviewTask' },
-  }));
-  sleep(2);
-
-  const postFcReviewRes = http.post(
-    `${CW_FRONTEND_URL}/cases/${caseId}/task-groups/${fcTaskGroup}/tasks/${fcTask}/value`,
-    'value=STATUS_FC_REVIEW_SUCCESSFUL&STATUS_FC_REVIEW_SUCCESSFUL-comment=' + encodeURIComponent('Record Forestry Commission outcome') + '&STATUS_FC_REVIEW_UNSUCCESSFUL-comment=',
-    {
-      headers: cwFormHeaders(fcTaskUrl),
-      redirects: 0,
-      tags: { name: 'PostFcReviewTask' },
-    },
-  );
-  logStep('PostFcReviewTask', postFcReviewRes);
-  if (postFcReviewRes.status !== 302) {
-    console.warn(`[VU=${__VU}] ${fcTask} POST returned ${postFcReviewRes.status} (expected 302)`);
-  }
-  sleep(2);
-
-  logStep('GetCaseAfterFcTask', http.get(`${CW_FRONTEND_URL}/cases/${caseId}`, {
-    headers: cwBrowserHeaders(),
-    tags: { name: 'GetCaseAfterFcTask' },
-  }));
-  sleep(2);
-
-  // ── Phase 14: Approve FC review ───────────────────────────────────────────────
-  // console.log(`[VU=${__VU}] Phase 14: ACTION_APPROVE_FC_REVIEW for case ${caseId}`);
-  const approveFcRes = http.post(
+  // ── Phase 13: FC approve plan ─────────────────────────────────────────────────
+  // console.log(`[VU=${__VU}] Phase 13: ACTION_FC_APPROVE_PLAN for case ${caseId}`);
+  const approveFcPlanRes = http.post(
     `${CW_FRONTEND_URL}/cases/${caseId}/stage/outcome`,
-    'actionCode=ACTION_APPROVE_FC_REVIEW&ACTION_APPROVE_FC_REVIEW-comment=' + encodeURIComponent('Forestry Commission review approved'),
+    'actionCode=ACTION_FC_APPROVE_PLAN&ACTION_FC_APPROVE_PLAN-comment=' + encodeURIComponent('Approved the plan'),
     {
       headers: cwFormHeaders(`${CW_FRONTEND_URL}/cases/${caseId}`),
       redirects: 0,
-      tags: { name: 'PostApproveFcReview' },
+      tags: { name: 'PostFcApprovePlan' },
     },
   );
-  logStep('PostApproveFcReview', approveFcRes);
-  if (approveFcRes.status !== 302) {
-    console.warn(`[VU=${__VU}] ACTION_APPROVE_FC_REVIEW returned ${approveFcRes.status} (expected 302)`);
+  logStep('PostFcApprovePlan', approveFcPlanRes);
+  if (approveFcPlanRes.status !== 302) {
+    console.warn(`[VU=${__VU}] ACTION_FC_APPROVE_PLAN returned ${approveFcPlanRes.status} (expected 302)`);
   }
   sleep(2);
 

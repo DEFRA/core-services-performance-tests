@@ -46,6 +46,14 @@ GAS_API_KEY=
 # CW_FRONTEND_BASE_URL=fg-cw-frontend.perf-test.cdp-int.defra.cloud
 # CW_ASSIGNED_USER_ID=
 # WOODLAND_CONFIG_VERSION=
+
+# Run duration — controls the steady-state phase only. Must include unit (m = minutes).
+# Default: 110m (gives 2h total including 5m ramp up and 5m ramp down).
+# Examples: 5m (quick check), 110m (2h), 170m (3h), 230m (4h)
+# K6_STEADY_DURATION=110m
+
+# Number of CW session cookies to generate. Must be >= number of VUs (default 20).
+# SESSION_COUNT=30
 ```
 
 ### 3. Seed applicant data
@@ -98,12 +106,14 @@ Paste the output as the `FRPS_APPLICANTS_JSON` secret value. The entrypoint deco
 ## Running locally
 
 ```bash
-# FRPS full journey (1 hour)
+# FRPS full journey
 npm run k6:frps
 
-# WMP full journey (1 hour)
+# WMP full journey
 npm run k6:wmp
 ```
+
+Both run with **20 VUs**. Duration is controlled by `K6_STEADY_DURATION` in `.env` — no code changes needed. Default is `110m` (2 hours total including ramp up/down).
 
 ---
 
@@ -115,6 +125,19 @@ Runs for 5 minutes with 2 VUs — useful for verifying the setup before a full r
 npm run k6:frps:quick
 npm run k6:wmp:quick
 ```
+
+---
+
+## Controlling run duration
+
+Set `K6_STEADY_DURATION` in `.env` (local) or as a CDP secret to change how long the steady-state phase lasts. No code changes required.
+
+| `K6_STEADY_DURATION` | Total run time |
+|----------------------|----------------|
+| `5m` | ~15 minutes |
+| `110m` | 2 hours (default) |
+| `170m` | 3 hours |
+| `230m` | 4 hours |
 
 ---
 
