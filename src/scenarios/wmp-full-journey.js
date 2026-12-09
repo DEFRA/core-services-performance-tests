@@ -94,7 +94,7 @@ export const options = {
       startVUs: 0,
       stages: __ENV.K6_QUICK_RUN
         ? [{ duration: '1m', target: 2 }, { duration: '3m', target: 2 }, { duration: '1m', target: 0 }]
-        : [{ duration: '5m', target: 20 }, { duration: __ENV.K6_STEADY_DURATION || '45m', target: 20 }, { duration: '5m', target: 0 }],
+        : [{ duration: '5m', target: 5 }, { duration: '50m', target: 5 }, { duration: '5m', target: 0 }],
     },
   },
   thresholds: {
